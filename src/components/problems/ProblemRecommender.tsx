@@ -1,18 +1,66 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { getProblem, listLanguages, type Language, type Problem } from '../../api/problems'
-import { recommendProblems, type RecommendationResponse } from '../../api/recommendations'
+import { listLanguages, listProblems, type ApiRequester, type Language, type Problem } from '../../api/problems'
 import { useApiClient } from '../../api/useApiClient'
 import { Button } from '../ui/Button'
 import { Notice } from '../ui/Notice'
 
-interface RecommendationResult extends RecommendationResponse {
+interface RecommendationResult {
   problems: Problem[]
 }
 
 function errorText(error: unknown) {
   return error instanceof ApiError || error instanceof Error ? error.message : 'Не удалось подобрать задания.'
+}
+
+const ignoredWords = new Set([
+  'хочу', 'хотел', 'хотела', 'изучить', 'изучать', 'изучаю', 'изучении', 'изучение',
+  'учить', 'учиться', 'научиться', 'освоить', 'понять', 'разобраться', 'мне',
+  'задача', 'задачи', 'задание', 'задания', 'тема', 'тему', 'про', 'для', 'как',
+  'the', 'and', 'for', 'learn', 'study', 'about', 'want', 'to',
+])
+
+function stem(token: string) {
+  const value = token.toLocaleLowerCase().replaceAll('ё', 'е')
+  const suffixes = ['иями', 'ями', 'ами', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ая', 'яя', 'ое', 'ее', 'ый', 'ий', 'ые', 'ие', 'ую', 'юю', 'ом', 'ем', 'ам', 'ям', 'ах', 'ях', 'ов', 'ев', 'ы', 'и', 'а', 'я', 'у', 'ю', 'е', 'о', 'ing', 'ed', 'es', 's']
+  const suffix = suffixes.find((item) => value.length > item.length + 2 && value.endsWith(item))
+  return suffix ? value.slice(0, -suffix.length) : value
+}
+
+function tokenize(value: string) {
+  const words = value.toLocaleLowerCase().replaceAll('ё', 'е').match(/[\p{L}\p{N}]+/gu) ?? []
+  return [...new Set(words.filter((token) => token.length > 1 && !ignoredWords.has(token)).map(stem))]
+}
+
+function rankProblems(problems: Problem[], goal: string, difficulty: string, languageId: string, limit: number) {
+  const goalTerms = tokenize(goal)
+  const difficultyTerms = tokenize(difficulty)
+  return problems
+    .filter((problem) => !languageId || problem.languageIds.includes(languageId))
+    .map((problem) => {
+      const titleTerms = new Set(tokenize(problem.title))
+      const allTerms = new Set(tokenize(`${problem.slug} ${problem.title} ${problem.statement}`))
+      const matched = goalTerms.filter((term) => allTerms.has(term))
+      const titleMatches = goalTerms.filter((term) => titleTerms.has(term)).length
+      const difficultyMatches = difficultyTerms.filter((term) => allTerms.has(term)).length
+      return { problem, matched: matched.length, score: matched.length * 3 + titleMatches * 4 + difficultyMatches }
+    })
+    .filter((item) => item.matched > 0)
+    .sort((left, right) => right.score - left.score || left.problem.title.localeCompare(right.problem.title, 'ru'))
+    .slice(0, limit)
+    .map((item) => item.problem)
+}
+
+async function loadCatalog(api: ApiRequester) {
+  const problems: Problem[] = []
+  let pageToken: string | undefined
+  do {
+    const page = await listProblems(api, { pageSize: 100, ...(pageToken ? { pageToken } : {}) })
+    problems.push(...(page.problems ?? []))
+    pageToken = page.nextPageToken || undefined
+  } while (pageToken)
+  return problems
 }
 
 export function ProblemRecommender() {
@@ -44,16 +92,8 @@ export function ProblemRecommender() {
     setError(null)
     setResult(null)
     try {
-      const response = await recommendProblems(api, {
-        goal: goal.trim(),
-        ...(languageId ? { languageId } : {}),
-        ...(difficulty.trim() ? { difficulty: difficulty.trim() } : {}),
-        limit,
-      })
-      const matched = await Promise.all((response.recommendations ?? []).map(async (item) => {
-        try { return await getProblem(api, item.problemId) } catch { return null }
-      }))
-      setResult({ ...response, problems: matched.filter((problem): problem is Problem => problem !== null) })
+      const catalog = await loadCatalog(api)
+      setResult({ problems: rankProblems(catalog, goal, difficulty, languageId, limit) })
     } catch (requestError) {
       setError(errorText(requestError))
     } finally {
@@ -66,13 +106,13 @@ export function ProblemRecommender() {
       <div>
         <span className="eyebrow">Персональный подбор</span>
         <h2 id="recommendation-heading">Что хотите изучить?</h2>
-        <p className="muted-copy">Опишите учебную цель — подберём опубликованные задания по содержанию и сложности.</p>
+        <p className="muted-copy">Опишите учебную цель — найдём подходящие опубликованные задания по названию и условию.</p>
       </div>
       <form className="recommendation-form" onSubmit={(event) => void submit(event)}>
         <label className="form-field recommendation-goal">
           <span className="field-label">Учебная цель</span>
           <textarea className="text-input recommendation-textarea" required minLength={1} maxLength={1000} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Например: хочу научиться обходить графы в ширину и глубину" />
-          <span className="field-hint">До 1000 символов. Не добавляйте сюда личные данные.</span>
+          <span className="field-hint">До 1000 символов. Поиск выполняется в браузере, текст никуда не отправляется.</span>
         </label>
         <div className="recommendation-filters">
           <label className="form-field">
@@ -95,8 +135,7 @@ export function ProblemRecommender() {
         <Button type="submit" disabled={busy || !goal.trim()}>{busy ? 'Подбираем задания…' : 'Подобрать задания'}</Button>
       </form>
       {error && <Notice title="Подбор не выполнен" tone="error" role="alert">{error}</Notice>}
-      {result?.isTextFallback && <Notice title="Использован текстовый поиск" role="status">{result.fallbackMessage || 'Семантический поиск временно недоступен. Результаты подобраны по тексту.'}</Notice>}
-      {result && result.explanation && <p className="recommendation-explanation">{result.explanation}</p>}
+      {result && <p className="recommendation-explanation">Подбор выполнен локально по названиям и условиям. ИИ-провайдер не вызывается.</p>}
       {result && (result.problems.length > 0 ? (
         <div className="recommendation-results">
           {result.problems.map((problem) => (
@@ -108,7 +147,7 @@ export function ProblemRecommender() {
           ))}
         </div>
       ) : <Notice title="Подходящих заданий не найдено" role="status">Попробуйте описать цель другими словами или изменить язык и сложность.</Notice>)}
-      <span className="field-hint">Подбор доступен бесплатно. Дневной лимит общий для всех тарифов.</span>
+      <span className="field-hint">Подбор работает без запросов к ИИ и расхода токенов.</span>
     </section>
   )
 }

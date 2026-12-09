@@ -143,7 +143,6 @@ button { cursor: pointer; }
 .recommendation-textarea { min-height: 82px; resize: vertical; }
 .recommendation-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px; gap: 12px; }
 .recommendation-form > .button { justify-self: start; }
-.recommendation-explanation { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.65; }
 .recommendation-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .recommendation-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: #fafbfe; }
 .recommendation-card h3 { margin: 5px 0 0; font-size: 14px; }
