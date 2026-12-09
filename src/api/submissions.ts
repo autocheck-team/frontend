@@ -26,10 +26,23 @@ export interface TestRun {
   memoryKb: number
   cpuTimeMs: number
   stderrTail?: string
+  input?: ReportText
+  expectedOutput?: ReportText
+  actualOutput?: ReportText
+  diff?: string
+}
+
+export interface ReportText {
+  text: string
+  isTruncated?: boolean
 }
 
 export interface SubmissionResult {
   submission: Submission
+  testRuns: TestRun[]
+}
+
+export interface SubmissionReport {
   testRuns: TestRun[]
 }
 
@@ -42,6 +55,11 @@ export async function getSubmission(api: ApiRequester, id: string): Promise<Subm
   const response = await api.request<Partial<SubmissionResult>>(`/v1/submissions/${encodeURIComponent(id)}`)
   if (!response.submission) throw new Error('Сервер не вернул данные посылки.')
   return { submission: response.submission, testRuns: response.testRuns ?? [] }
+}
+
+export async function getSubmissionReport(api: ApiRequester, id: string): Promise<SubmissionReport> {
+  const response = await api.request<Partial<SubmissionReport>>(`/v1/submissions/${encodeURIComponent(id)}/report`)
+  return { testRuns: response.testRuns ?? [] }
 }
 
 export async function listSubmissions(

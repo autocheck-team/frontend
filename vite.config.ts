@@ -6,5 +6,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    watch: {
+      // Docker bind mounts on Windows do not always emit filesystem events.
+      usePolling: true,
+      interval: 250,
+    },
   },
 })

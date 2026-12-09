@@ -37,6 +37,7 @@ export interface TestCase {
   expectedSizeBytes?: string
   inputDownloadUrl?: string
   expectedDownloadUrl?: string
+  isGenerated?: boolean
 }
 
 export interface Language {
