@@ -1,13 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { listLanguages, listProblems, type ApiRequester, type Language, type Problem } from '../../api/problems'
+import { getProblem, listLanguages, listProblems, type ApiRequester, type Language, type Problem } from '../../api/problems'
+import { recommendProblems, type RecommendationResponse } from '../../api/recommendations'
 import { useApiClient } from '../../api/useApiClient'
 import { Button } from '../ui/Button'
 import { Notice } from '../ui/Notice'
 
 interface RecommendationResult {
   problems: Problem[]
+  source: 'ai' | 'text'
+  message?: string
+  explanation?: string
 }
 
 function errorText(error: unknown) {
@@ -92,8 +96,45 @@ export function ProblemRecommender() {
     setError(null)
     setResult(null)
     try {
+      let response: RecommendationResponse
+      try {
+        response = await recommendProblems(api, {
+          goal: goal.trim(),
+          ...(languageId ? { languageId } : {}),
+          ...(difficulty.trim() ? { difficulty: difficulty.trim() } : {}),
+          limit,
+        })
+      } catch (requestError) {
+        if (requestError instanceof ApiError && requestError.status > 0 && requestError.status < 500) throw requestError
+        const catalog = await loadCatalog(api)
+        setResult({
+          problems: rankProblems(catalog, goal, difficulty, languageId, limit),
+          source: 'text',
+          message: 'ИИ-подбор временно недоступен. Выполнен обычный поиск по тексту.',
+        })
+        return
+      }
+
+      const recommendationIds = response.recommendations ?? []
+      if (!response.isTextFallback && recommendationIds.length > 0) {
+        const loaded = await Promise.all(recommendationIds.map(async ({ problemId }) => {
+          try { return await getProblem(api, problemId) } catch { return null }
+        }))
+        const problems = loaded.filter((problem): problem is Problem => problem !== null)
+        if (problems.length > 0) {
+          setResult({ problems, source: 'ai', explanation: response.explanation })
+          return
+        }
+      }
+
       const catalog = await loadCatalog(api)
-      setResult({ problems: rankProblems(catalog, goal, difficulty, languageId, limit) })
+      setResult({
+        problems: rankProblems(catalog, goal, difficulty, languageId, limit),
+        source: 'text',
+        message: response.isTextFallback
+          ? 'Семантический подбор ИИ недоступен. Выполнен обычный поиск по тексту.'
+          : 'ИИ не нашёл подходящих заданий. Выполнен обычный поиск по тексту.',
+      })
     } catch (requestError) {
       setError(errorText(requestError))
     } finally {
@@ -112,7 +153,7 @@ export function ProblemRecommender() {
         <label className="form-field recommendation-goal">
           <span className="field-label">Учебная цель</span>
           <textarea className="text-input recommendation-textarea" required minLength={1} maxLength={1000} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Например: хочу научиться обходить графы в ширину и глубину" />
-          <span className="field-hint">До 1000 символов. Поиск выполняется в браузере, текст никуда не отправляется.</span>
+          <span className="field-hint">До 1000 символов.</span>
         </label>
         <div className="recommendation-filters">
           <label className="form-field">
@@ -135,7 +176,8 @@ export function ProblemRecommender() {
         <Button type="submit" disabled={busy || !goal.trim()}>{busy ? 'Подбираем задания…' : 'Подобрать задания'}</Button>
       </form>
       {error && <Notice title="Подбор не выполнен" tone="error" role="alert">{error}</Notice>}
-      {result && <p className="recommendation-explanation">Подбор выполнен локально по названиям и условиям. ИИ-провайдер не вызывается.</p>}
+      {result?.source === 'text' && <Notice title="Обычный поиск по тексту" role="status">{result.message}</Notice>}
+      {result?.source === 'ai' && result.explanation && <p className="recommendation-explanation">{result.explanation}</p>}
       {result && (result.problems.length > 0 ? (
         <div className="recommendation-results">
           {result.problems.map((problem) => (
@@ -147,7 +189,6 @@ export function ProblemRecommender() {
           ))}
         </div>
       ) : <Notice title="Подходящих заданий не найдено" role="status">Попробуйте описать цель другими словами или изменить язык и сложность.</Notice>)}
-      <span className="field-hint">Подбор работает без запросов к ИИ и расхода токенов.</span>
     </section>
   )
 }
