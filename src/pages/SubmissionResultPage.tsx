@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getSubmission, type SubmissionResult } from '../api/submissions'
+import { getSubmission, getSubmissionReport, type SubmissionResult } from '../api/submissions'
 import { ApiError } from '../api/client'
 import { useApiClient } from '../api/useApiClient'
 import { Button } from '../components/ui/Button'
@@ -58,8 +58,13 @@ export function SubmissionResultPage() {
       if (!active || document.visibilityState === 'hidden' || requestInFlight) return
       requestInFlight = true
       try {
-        const result = await getSubmission(api, submissionId)
+        const [result, report] = await Promise.all([
+          getSubmission(api, submissionId),
+          getSubmissionReport(api, submissionId),
+        ])
         if (!active) return
+        const reportByOrdinal = new Map(report.testRuns.map((run) => [run.ordinal, run]))
+        result.testRuns = result.testRuns.map((run) => ({ ...run, ...reportByOrdinal.get(run.ordinal) }))
         setLoad({ id: submissionId, result, updatedAt: new Date() })
         if (!terminalStatuses.has(result.submission.status)) timer = setTimeout(() => void refresh(), refreshIntervalMs)
       } catch (error) {
@@ -129,12 +134,20 @@ export function SubmissionResultPage() {
             <div className="results-table-wrap"><table className="results-table"><thead><tr><th>Тест</th><th>Вердикт</th><th>Время</th><th>Память</th><th>Диагностика</th></tr></thead>
               <tbody>{current.result.testRuns.map((run) => <tr key={`${run.testCaseId}-${run.ordinal}`}>
                 <th scope="row">#{run.ordinal}{run.isSample ? ' · пример' : ''}</th><td>{readable(run.verdict, verdictLabels)}</td><td>{run.timeMs} мс</td><td>{run.memoryKb} КБ</td>
-                <td>{run.stderrTail ? <details><summary>stderr</summary><pre className="result-log">{run.stderrTail}</pre></details> : '—'}</td>
+                <td>{run.stderrTail ? <details><summary>stderr</summary><pre className="result-log">{run.stderrTail}</pre></details> : '—'}
+                  {(run.input || run.expectedOutput || run.actualOutput || run.diff) && <details className="test-output-details"><summary>Сравнение вывода</summary>
+                    <div className="test-output-grid">
+                      {run.input && <div><h3>Входные данные</h3><pre className="result-log">{run.input.text}{run.input.isTruncated ? '\n… вывод обрезан' : ''}</pre></div>}
+                      {run.expectedOutput && <div><h3>Ожидаемый вывод</h3><pre className="result-log">{run.expectedOutput.text}{run.expectedOutput.isTruncated ? '\n… вывод обрезан' : ''}</pre></div>}
+                      {run.actualOutput && <div><h3>Вывод программы</h3><pre className="result-log">{run.actualOutput.text}{run.actualOutput.isTruncated ? '\n… вывод обрезан' : ''}</pre></div>}
+                    </div>
+                    {run.diff && <><h3>Различия</h3><pre className="result-log">{run.diff}</pre></>}
+                  </details>}
+                </td>
               </tr>)}</tbody>
             </table></div>
           )}
         </section>
-        <p className="result-limitation">Вывод stdout программы не предоставляется API, поэтому сравнение ответа с эталоном здесь недоступно.</p>
       </>}
     </main>
   )

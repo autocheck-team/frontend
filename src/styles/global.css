@@ -238,6 +238,11 @@ button { cursor: pointer; }
 .result-id code { overflow-wrap: anywhere; }
 .result-summary, .result-section { margin-top: 16px; }
 .result-summary h2, .result-section h2 { margin: 0; font-size: 16px; }
+.test-output-details { margin-top: 8px; }
+.test-output-details summary { color: var(--brand); cursor: pointer; font-weight: 700; }
+.test-output-grid { display: grid; gap: 12px; margin-top: 10px; }
+.test-output-grid h3, .test-output-details h3 { margin: 10px 0 5px; font-size: 11px; }
+.test-output-details .result-log { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result-status { padding: 7px 11px; border-radius: 20px; background: #fff3d5; color: #80570d; font-size: 12px; font-weight: 700; }
 .result-status-finished { background: #e7f7ef; color: #188356; }
 .result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 24px 0 16px; }
