@@ -135,6 +135,51 @@ button { cursor: pointer; }
 .problem-card-meta { justify-content: flex-start; flex-wrap: wrap; margin-top: auto; color: #748094; font-size: 10px; }
 .problem-open-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 18px; color: var(--brand); font-size: 11px; font-weight: 800; text-decoration: none; }
 .problem-open-link:hover { color: var(--brand-dark); }
+.recommendation-panel { display: grid; gap: 18px; margin: 20px 0 25px; padding: 21px; }
+.recommendation-panel h2 { margin: 7px 0 4px; color: var(--ink); font-size: 19px; }
+.recommendation-panel .muted-copy { margin: 0; }
+.recommendation-form { display: grid; gap: 13px; }
+.recommendation-goal { grid-column: 1 / -1; }
+.recommendation-textarea { min-height: 82px; resize: vertical; }
+.recommendation-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px; gap: 12px; }
+.recommendation-form > .button { justify-self: start; }
+.recommendation-explanation { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.65; }
+.recommendation-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.recommendation-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: #fafbfe; }
+.recommendation-card h3 { margin: 5px 0 0; font-size: 14px; }
+.recommendation-card h3 a { color: var(--ink); text-decoration: none; }
+.recommendation-card h3 a:hover { color: var(--brand); }
+.recommendation-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.recommendation-card .problem-open-link { margin-top: 2px; }
+.billing-page { display: grid; gap: 20px; padding-block: 42px 72px; }
+.billing-page > .page-heading { margin: 0; }
+.billing-current { display: flex; align-items: center; justify-content: space-between; gap: 22px; }
+.billing-current h2 { margin: 7px 0; font-size: 24px; }
+.billing-current .muted-copy { margin: 4px 0; }
+.billing-usage { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; color: var(--muted); font-size: 11px; }
+.billing-usage strong { color: var(--ink); text-align: right; }
+.billing-plans-section, .billing-payments-section { display: grid; gap: 14px; }
+.billing-plans-section h2, .billing-payments-section h2 { margin: 0; font-size: 18px; }
+.billing-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
+.billing-plan-card { display: grid; align-content: start; gap: 13px; padding: 20px; }
+.billing-plan-current { border-color: #9daaf6; box-shadow: 0 0 0 2px #e9ecff; }
+.billing-plan-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.billing-plan-heading h3 { display: inline; margin: 0; font-size: 18px; }
+.billing-plan-heading > strong { color: var(--ink); font-size: 17px; white-space: nowrap; }
+.billing-current-badge { display: inline-block; margin: 7px 0 0; padding: 4px 7px; border-radius: 20px; background: #ecefff; color: #4359c9; font-size: 10px; }
+.billing-plan-card .muted-copy { margin: -8px 0 0; }
+.billing-plan-card ul { display: grid; gap: 9px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.billing-plan-card .button { margin-top: auto; }
+.billing-payment-list { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: white; }
+.billing-payment-row { display: grid; grid-template-columns: 1fr 160px 120px; align-items: center; gap: 14px; padding: 14px 17px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.billing-payment-row:last-child { border-bottom: 0; }
+.billing-payment-row > div { display: grid; gap: 4px; }
+.billing-payment-row > div span { color: var(--muted); font-size: 10px; }
+.billing-payment-row > strong:last-child { text-align: right; }
+.billing-payment-status { color: var(--muted); }
+.billing-payment-succeeded { color: #188356; }
+.billing-payment-pending { color: #966c11; }
+.billing-payment-canceled { color: #a13d36; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 26px; color: var(--muted); font-size: 12px; }
 .pagination .button { min-height: 38px; padding-inline: 14px; font-size: 11px; }
 
@@ -349,10 +394,15 @@ button { cursor: pointer; }
   .test-upload-form > .button { grid-column: auto; justify-self: stretch; }
   .generation-options, .generated-test-card .test-output-grid, .sample-content-grid { grid-template-columns: 1fr; }
   .pending-upload { align-items: flex-start; flex-direction: column; }
+  .recommendation-filters { grid-template-columns: 1fr; }
+  .billing-current { align-items: flex-start; flex-direction: column; }
+  .billing-payment-row { grid-template-columns: 1fr auto; }
+  .billing-payment-status { grid-column: 1; grid-row: 2; }
+  .billing-payment-row > strong:last-child { grid-column: 2; grid-row: 1 / 3; }
 }
 
 @media (max-width: 430px) {
-  .main-nav { gap: 17px; }
+  .main-nav { max-width: 72%; overflow-x: auto; gap: 17px; }
   .main-nav a { font-size: 12px; }
   .brand { font-size: 15px; }
   .hero-actions { align-items: flex-start; flex-direction: column; gap: 17px; }

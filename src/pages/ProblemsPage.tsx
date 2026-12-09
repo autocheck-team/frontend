@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth'
 import { Button } from '../components/ui/Button'
 import { Notice } from '../components/ui/Notice'
 import { PageHeading } from '../components/ui/PageHeading'
+import { ProblemRecommender } from '../components/problems/ProblemRecommender'
 
 interface ProblemListResult {
   key: string
@@ -127,6 +128,8 @@ export function ProblemsPage() {
         )}
       </section>
       <p className="filter-caption">Поиск применяется к загруженной странице; сервер поддерживает фильтр «только мои» и постраничную выдачу.</p>
+
+      <ProblemRecommender />
 
       {!currentResult ? (
         <Notice title="Загружаем задания" role="status">Получаем доступные задания…</Notice>
