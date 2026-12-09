@@ -229,6 +229,21 @@ button { cursor: pointer; }
 .pending-upload strong { color: var(--ink); font-size: 12px; }
 .pending-upload p { margin: 5px 0; color: var(--muted); font-size: 11px; }
 .pending-upload .form-error { color: #a13d36; }
+.generation-form { display: grid; gap: 15px; }
+.generation-source-field { grid-column: 1 / -1; }
+.generation-source { min-height: 180px; resize: vertical; font: 12px/1.6 'DM Mono', monospace; }
+.generation-options { grid-template-columns: minmax(150px, .4fr) minmax(0, 1fr); }
+.generated-test-results { display: grid; gap: 12px; }
+.generated-test-results h3 { margin: 0; color: var(--ink); font-size: 15px; }
+.generated-test-card { display: grid; gap: 10px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfe; }
+.generated-test-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.generated-test-heading strong { color: var(--ink); font-size: 12px; }
+.generated-test-card .muted-copy { margin: 0; }
+.generated-test-card .test-output-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+.generated-test-card h4 { margin: 0; color: var(--muted); font-size: 11px; }
+.generated-test-card .result-log { max-height: 220px; margin-top: 6px; }
+.generated-test-rejected { border-color: #efcfcb; background: #fff9f8; }
+.generation-rejection { margin: 0; color: #a13d36; font-size: 12px; }
 .upload-picker { position: relative; display: inline-flex; width: fit-content; min-height: 40px; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--brand); font-size: 12px; font-weight: 700; cursor: pointer; }
 .upload-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .upload-picker:focus-within { outline: 3px solid rgba(89, 108, 229, .25); outline-offset: 2px; }
@@ -313,6 +328,7 @@ button { cursor: pointer; }
   .author-form-grid, .author-form-grid-three { grid-template-columns: 1fr; }
   .test-upload-form { grid-template-columns: 1fr; }
   .test-upload-form > .button { grid-column: auto; justify-self: stretch; }
+  .generation-options, .generated-test-card .test-output-grid { grid-template-columns: 1fr; }
   .pending-upload { align-items: flex-start; flex-direction: column; }
 }
 

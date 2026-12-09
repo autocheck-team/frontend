@@ -26,6 +26,7 @@ import { useApiClient } from '../api/useApiClient'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Notice } from '../components/ui/Notice'
 import { PageHeading } from '../components/ui/PageHeading'
+import { TestGenerationPanel } from '../components/author/TestGenerationPanel'
 
 const blankProblem: ProblemInput = {
   slug: '',
@@ -458,6 +459,13 @@ export function AuthorProblemEditorPage() {
 
       {!isNew && problemId && (
         <>
+          <TestGenerationPanel
+            api={api}
+            problemId={problemId}
+            languages={loaded.languages.filter((language) => draft.languageIds.includes(language.id))}
+            onAccepted={() => { void reloadData(problemId) }}
+          />
+
           {draft.checker === 'custom' && (
             <section className="author-section surface">
               <div className="section-heading-row">
@@ -535,7 +543,7 @@ export function AuthorProblemEditorPage() {
                   <article className="author-test-row" key={testCase.id}>
                     <div>
                       <strong>Тест {testCase.ordinal}</strong>
-                      <span>{testCase.isSample ? 'Открытый пример' : 'Закрытый тест'} · {testCase.points} б. · {testCase.isReady
+                      <span>{testCase.isSample ? 'Открытый пример' : 'Закрытый тест'}{testCase.isGenerated ? ' · сгенерирован ИИ' : ''} · {testCase.points} б. · {testCase.isReady
                         ? `готов · вход ${formatBytes(testCase.inputSizeBytes)} · вывод ${formatBytes(testCase.expectedSizeBytes)}`
                         : 'не подтверждён'}</span>
                     </div>
