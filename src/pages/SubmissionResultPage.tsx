@@ -6,6 +6,7 @@ import { useApiClient } from '../api/useApiClient'
 import { Button } from '../components/ui/Button'
 import { Notice } from '../components/ui/Notice'
 import { PageHeading } from '../components/ui/PageHeading'
+import { SubmissionHintPanel } from '../components/submissions/SubmissionHintPanel'
 
 const refreshIntervalMs = 3000
 const terminalStatuses = new Set(['SUBMISSION_STATUS_DONE', 'SUBMISSION_STATUS_FAILED', 'DONE', 'FAILED'])
@@ -125,6 +126,8 @@ export function SubmissionResultPage() {
           {!finished && <p className="field-hint" aria-live="polite">Страница обновляется автоматически{current.updatedAt ? ` · обновлено ${current.updatedAt.toLocaleTimeString('ru-RU')}` : ''}.</p>}
           {submission.status === 'SUBMISSION_STATUS_FAILED' && <p className="result-warning">Проверяющая система сообщила о сбое. Итоговый вердикт может быть недоступен.</p>}
         </section>
+
+        {['SUBMISSION_STATUS_DONE', 'DONE'].includes(submission.status) && <SubmissionHintPanel key={submission.id} api={api} submission={submission} />}
 
         {submission.compileLog && <section className="surface result-section"><h2>Вывод компилятора</h2><pre className="result-log">{submission.compileLog}</pre></section>}
 

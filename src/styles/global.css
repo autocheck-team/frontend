@@ -267,6 +267,11 @@ button { cursor: pointer; }
 .result-warning, .result-limitation { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .result-warning { color: #a13d36; }
 .result-section { padding: 20px; }
+.hint-section .section-heading-row { align-items: center; }
+.hint-section .section-heading-row h2 { margin: 0; }
+.submission-hint { padding: 16px; border: 1px solid #dce5fc; border-radius: 10px; background: #f7f9ff; }
+.submission-hint p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+.submission-hint .field-hint { display: block; margin-top: 10px; }
 .results-table-wrap { margin-top: 15px; overflow-x: auto; }
 .results-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
 .results-table th, .results-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
