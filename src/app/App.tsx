@@ -14,6 +14,7 @@ import { AuthorProblemEditorPage } from '../pages/AuthorProblemEditorPage'
 import { SubmitProblemPage } from '../pages/SubmitProblemPage'
 import { SubmissionResultPage } from '../pages/SubmissionResultPage'
 import { SubmissionHistoryPage } from '../pages/SubmissionHistoryPage'
+import { BillingPage } from '../pages/BillingPage'
 
 export function App() {
   return (
@@ -63,6 +64,10 @@ export function App() {
           <Route
             path="submissions"
             element={<AuthRequired><SubmissionHistoryPage /></AuthRequired>}
+          />
+          <Route
+            path="billing"
+            element={<AuthRequired><BillingPage /></AuthRequired>}
           />
           <Route
             path="submissions/:submissionId"
