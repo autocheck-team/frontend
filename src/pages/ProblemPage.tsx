@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import { ApiError } from '../api/client'
-import { getProblem, listLanguages, listProblemTestCases, type Problem, type TestCase } from '../api/problems'
+import { getProblem, listLanguages, listProblemTestCases, type ApiRequester, type Problem, type TestCase } from '../api/problems'
 import { useApiClient } from '../api/useApiClient'
 import { Button } from '../components/ui/Button'
 import { Notice } from '../components/ui/Notice'
@@ -23,6 +23,13 @@ interface ProblemResult {
   error?: string
 }
 
+interface SampleText {
+  input?: string
+  output?: string
+  inputError?: string
+  outputError?: string
+}
+
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 }
@@ -39,12 +46,27 @@ function formatMemory(memoryLimitKb: number) {
     : `${memoryLimitKb} КБ`
 }
 
+async function readSampleText(api: ApiRequester, problemId: string, sample: TestCase, kind: 'input' | 'expected') {
+  const url = kind === 'input' ? sample.inputDownloadUrl : sample.expectedDownloadUrl
+  if (!url) throw new Error('Ссылка на файл недоступна.')
+  let response = await fetch(url)
+  if (response.status === 403) {
+    const currentSamples = await listProblemTestCases(api, problemId)
+    const currentSample = currentSamples.find((item) => item.id === sample.id)
+    const refreshedUrl = kind === 'input' ? currentSample?.inputDownloadUrl : currentSample?.expectedDownloadUrl
+    if (refreshedUrl) response = await fetch(refreshedUrl)
+  }
+  if (!response.ok) throw new Error(`Не удалось загрузить файл (HTTP ${response.status}).`)
+  return response.text()
+}
+
 export function ProblemPage() {
   const { problemId = '' } = useParams()
   const api = useApiClient()
   const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<ProblemResult | null>(null)
   const [downloads, setDownloads] = useState<Record<string, { busy: boolean; error?: string }>>({})
+  const [sampleTexts, setSampleTexts] = useState<Record<string, SampleText>>({})
 
   async function downloadSampleFile(
     url: string,
@@ -103,15 +125,29 @@ export function ProblemPage() {
     ])
       .then(([problem, testCases, languageResult]) => {
         if (!active) return
+        const samples = testCases.filter((testCase) => testCase.isSample && testCase.isReady)
+        setSampleTexts({})
         setResult({
           id: problemId,
           retry,
           details: {
             problem,
-            samples: testCases.filter((testCase) => testCase.isSample && testCase.isReady),
+            samples,
             languageNames: new Map(languageResult.languages.map((language) => [language.id, language.name])),
             languagesUnavailable: languageResult.unavailable,
           },
+        })
+        void Promise.all(samples.map(async (sample) => {
+          const [input, output] = await Promise.allSettled([
+            readSampleText(api, problemId, sample, 'input'),
+            readSampleText(api, problemId, sample, 'expected'),
+          ])
+          return [sample.id, {
+            ...(input.status === 'fulfilled' ? { input: input.value } : { inputError: 'Не удалось загрузить входные данные. Можно скачать файл ниже.' }),
+            ...(output.status === 'fulfilled' ? { output: output.value } : { outputError: 'Не удалось загрузить вывод. Можно скачать файл ниже.' }),
+          }] as const
+        })).then((entries) => {
+          if (active) setSampleTexts(Object.fromEntries(entries))
         })
       })
       .catch((error: unknown) => {
@@ -179,24 +215,9 @@ export function ProblemPage() {
         <article className="markdown-content"><Markdown>{problem.statement}</Markdown></article>
       </section>
 
-      <section className="detail-section">
-        <div className="section-heading-row">
-          <h2>Разрешённые языки</h2>
-          {checkerName && <span className="checker-chip">Проверка: {checkerName}</span>}
-        </div>
-        {problem.languageIds.length ? (
-          <ul className="language-list">
-            {problem.languageIds.map((languageId) => (
-              <li key={languageId}>{languageNames.get(languageId) ?? languageId}</li>
-            ))}
-          </ul>
-        ) : <p className="muted-copy">Языки не указаны.</p>}
-        {languagesUnavailable && <p className="field-hint">Не удалось загрузить названия; показаны идентификаторы из задания.</p>}
-      </section>
-
       <section className="detail-section samples-section">
         <div className="section-heading-row">
-          <h2>Примеры тестов</h2>
+          <h2>Примеры</h2>
           <span className="sample-count">{samples.length}</span>
         </div>
         {samples.length === 0 ? (
@@ -208,6 +229,16 @@ export function ProblemPage() {
             {samples.map((sample) => (
               <article className="sample-card" key={sample.id}>
                 <div className="sample-card-title"><h3>Пример {sample.ordinal}</h3><span>{sample.points} б.</span></div>
+                <div className="sample-content-grid">
+                  <div>
+                    <h4>Входные данные</h4>
+                    <pre className="sample-content">{sampleTexts[sample.id]?.input ?? sampleTexts[sample.id]?.inputError ?? 'Загружаем…'}</pre>
+                  </div>
+                  <div>
+                    <h4>Вывод</h4>
+                    <pre className="sample-content">{sampleTexts[sample.id]?.output ?? sampleTexts[sample.id]?.outputError ?? 'Загружаем…'}</pre>
+                  </div>
+                </div>
                 <div className="sample-downloads">
                   {sample.inputDownloadUrl && <a href={sample.inputDownloadUrl} target="_blank" rel="noreferrer">Просмотреть входные данные</a>}
                   {sample.expectedDownloadUrl && <a href={sample.expectedDownloadUrl} target="_blank" rel="noreferrer">Просмотреть ожидаемый вывод</a>}
@@ -230,6 +261,21 @@ export function ProblemPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="detail-section">
+        <div className="section-heading-row">
+          <h2>Разрешённые языки</h2>
+          {checkerName && <span className="checker-chip">Проверка: {checkerName}</span>}
+        </div>
+        {problem.languageIds.length ? (
+          <ul className="language-list">
+            {problem.languageIds.map((languageId) => (
+              <li key={languageId}>{languageNames.get(languageId) ?? languageId}</li>
+            ))}
+          </ul>
+        ) : <p className="muted-copy">Языки не указаны.</p>}
+        {languagesUnavailable && <p className="field-hint">Не удалось загрузить названия; показаны идентификаторы из задания.</p>}
       </section>
     </main>
   )
