@@ -93,6 +93,7 @@ export function AuthorProblemEditorPage() {
   const api = useApiClient()
   const isNew = !problemId
   const [draft, setDraft] = useState<ProblemInput>(blankProblem)
+  const [sampleExamples, setSampleExamples] = useState([{ input: '', output: '' }])
   const [loaded, setLoaded] = useState<LoadedData | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -184,12 +185,29 @@ export function AuthorProblemEditorPage() {
     setFormError(null)
     setSaveMessage(null)
     try {
+      const examples = isNew
+        ? sampleExamples.filter((example) => example.input.trim() || example.output.trim())
+        : []
+      if (examples.some((example) => !example.input.trim() || !example.output.trim())) {
+        setFormError('Заполните входные данные и вывод для каждого примера или оставьте оба поля пустыми.')
+        setSaving(false)
+        return
+      }
       const body: ProblemInput = {
         ...draft,
         ...(draft.checker === 'float' ? {} : { floatEpsilon: undefined }),
       }
       if (isNew) {
         const created = await createProblem(api, { ...body, isPublished: false })
+        for (const [index, example] of examples.entries()) {
+          const testCase = await createTestCase(api, created.id, { isSample: true, points: 0 })
+          if (!testCase.testCase?.id || !testCase.inputUploadUrl || !testCase.expectedUploadUrl) {
+            throw new Error('Задание создано, но API не вернул данные для загрузки примера. Откройте задание и добавьте пример в разделе тестов.')
+          }
+          await uploadPresignedFile(testCase.inputUploadUrl, new File([example.input], `sample-${index + 1}-input.txt`, { type: 'text/plain' }))
+          await uploadPresignedFile(testCase.expectedUploadUrl, new File([example.output], `sample-${index + 1}-output.txt`, { type: 'text/plain' }))
+          await confirmTestCase(api, created.id, testCase.testCase.id)
+        }
         navigate(`/author/problems/${encodeURIComponent(created.id)}`, { replace: true })
       } else {
         const updated = await updateProblem(api, { ...loaded.problem!, ...body })
@@ -379,6 +397,40 @@ export function AuthorProblemEditorPage() {
           <span className="field-label">Условие (Markdown)</span>
           <textarea className="text-input author-statement" required maxLength={100000} value={draft.statement} onChange={(event) => setField('statement', event.target.value)} />
         </label>
+
+        {isNew && (
+          <section className="author-samples-editor" aria-labelledby="author-samples-title">
+            <div className="section-heading-row">
+              <div>
+                <h2 id="author-samples-title">Примеры</h2>
+                <p className="field-hint">Необязательно. Эти данные будут показаны на странице задания и доступны как открытые тесты.</p>
+              </div>
+              <Button className="button-secondary" type="button" onClick={() => setSampleExamples((current) => [...current, { input: '', output: '' }])}>
+                Добавить пример
+              </Button>
+            </div>
+            <div className="author-samples-list">
+              {sampleExamples.map((example, index) => (
+                <article className="author-sample-editor" key={index}>
+                  <div className="author-sample-editor-heading">
+                    <strong>Пример {index + 1}</strong>
+                    {sampleExamples.length > 1 && <Button className="button-secondary" type="button" onClick={() => setSampleExamples((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Удалить</Button>}
+                  </div>
+                  <div className="author-sample-fields">
+                    <label className="form-field">
+                      <span className="field-label">Входные данные</span>
+                      <textarea className="text-input author-sample-input" value={example.input} onChange={(event) => setSampleExamples((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, input: event.target.value } : item))} />
+                    </label>
+                    <label className="form-field">
+                      <span className="field-label">Вывод</span>
+                      <textarea className="text-input author-sample-input" value={example.output} onChange={(event) => setSampleExamples((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, output: event.target.value } : item))} />
+                    </label>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="author-form-grid author-form-grid-three">
           <label className="form-field">
