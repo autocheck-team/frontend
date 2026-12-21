@@ -129,6 +129,8 @@ export function ProblemsPage() {
       </section>
       <ProblemRecommender />
 
+      <ProblemRecommender />
+
       {!currentResult ? (
         <Notice title="Загружаем задания" role="status">Получаем доступные задания…</Notice>
       ) : currentResult.error ? (

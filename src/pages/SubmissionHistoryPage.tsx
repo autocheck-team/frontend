@@ -139,7 +139,7 @@ export function SubmissionHistoryPage() {
                 <td>{problem ? <Link to={`/problems/${encodeURIComponent(problem.id)}`}>{problem.title}</Link> : <span title={submission.problemId}>Задание ({submission.problemId.slice(0, 8)}…)</span>}</td>
                 <td>{submission.createTime ? new Date(submission.createTime).toLocaleString('ru-RU') : '—'}</td>
                 <td>{submission.languageId}</td>
-                <td>{statusLabels[submission.status] ?? submission.status}</td>
+                <td>{submission.queuePosition ? `Место в очереди — ${submission.queuePosition}` : statusLabels[submission.status] ?? submission.status}</td>
                 <td>{verdictLabels[submission.verdict] ?? submission.verdict}</td>
                 <td><Link className="text-link" to={`/submissions/${encodeURIComponent(submission.id)}`}>Результат</Link></td>
               </tr>

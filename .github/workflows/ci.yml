@@ -18,8 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Пока каркаса нет (HPRPR-23), джоба проходит без шагов сборки,
-      # чтобы обязательная проверка в правилах ветки не блокировала PR.
       - id: check
         run: echo "present=${{ hashFiles('package.json') != '' }}" >> "$GITHUB_OUTPUT"
       - if: steps.check.outputs.present == 'true'
@@ -33,5 +31,57 @@ jobs:
         run: npm run lint
       - if: steps.check.outputs.present == 'true'
         run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:8080
+          VITE_OIDC_URL: http://localhost:8180
+          VITE_OIDC_REALM: autocheck
+          VITE_OIDC_CLIENT_ID: autocheck-web
       - if: steps.check.outputs.present == 'true'
         run: npm test --if-present
+      - name: Package the tested SPA
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          test -s dist/index.html
+          tar -czf site.tar.gz -C dist .
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: site.tar.gz
+          retention-days: 2
+
+  publish-home:
+    name: Publish home release
+    needs: [build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+      - name: Advance the deployment branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parents=()
+          if [[ -n "$(git ls-remote origin refs/heads/home-release)" ]]; then
+            git fetch --depth=1 origin refs/heads/home-release
+            parents=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/release-index"
+          git read-tree --empty
+          git add -f site.tar.gz
+          site=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "SPA $GITHUB_SHA")
+          parents=(-p "$site")
+          git read-tree --empty
+          printf 'frontend:\n  revision: "%s"\n  artifact: "%s"\n  sha256: "%s"\n' \
+            "$GITHUB_SHA" "$site" "$(sha256sum site.tar.gz | cut -d' ' -f1)" > home.yaml
+          git add -f home.yaml
+          release=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "Deploy $GITHUB_SHA")
+          git push origin "$release:refs/heads/home-release"
