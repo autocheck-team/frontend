@@ -127,8 +127,6 @@ export function ProblemsPage() {
           </label>
         )}
       </section>
-      <p className="filter-caption">Поиск применяется к загруженной странице; сервер поддерживает фильтр «только мои» и постраничную выдачу.</p>
-
       <ProblemRecommender />
 
       {!currentResult ? (

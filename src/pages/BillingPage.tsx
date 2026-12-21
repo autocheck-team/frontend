@@ -47,7 +47,6 @@ function limitText(value: number, unit: string) {
 
 function planFeatures(plan: Plan) {
   return [
-    `Компиляции: ${plan.compilationLimit === 0 ? 'без ограничения' : `${plan.compilationLimit} за ${Math.max(1, Math.round(plan.compilationWindowSeconds / 60))} мин.`}`,
     `Запуски тестов: ${limitText(plan.monthlyTestRunLimit, 'в месяц')}`,
     `Генерация тестов: ${limitText(plan.dailyTestGenerationLimit, 'в день')}`,
     `ИИ-подсказки: ${limitText(plan.dailyAiHintLimit, 'в день')}`,
@@ -141,8 +140,10 @@ export function BillingPage() {
               <div className="billing-usage">
                 <span>Запуски тестов в этом месяце</span>
                 <strong>{subscription.testRunsUsed} · {Number(subscription.testRunsRemaining) < 0 ? 'без ограничения' : `осталось ${subscription.testRunsRemaining}`}</strong>
-                <span>Компиляции</span>
-                <strong>{Number(subscription.compilationsRemaining) < 0 ? 'без ограничения' : `осталось ${subscription.compilationsRemaining}`}</strong>
+                <span>ИИ-генерация тестов</span>
+                <strong>{limitText(subscription.plan?.dailyTestGenerationLimit ?? 0, 'в день')}</strong>
+                <span>ИИ-подсказки</span>
+                <strong>{limitText(subscription.plan?.dailyAiHintLimit ?? 0, 'в день')}</strong>
               </div>
             </section>
           )}

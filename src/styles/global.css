@@ -255,6 +255,7 @@ button { cursor: pointer; }
 .author-problem-row p, .author-test-row span { display: block; margin: 0; color: var(--muted); font-size: 11px; }
 .author-form, .author-section { display: grid; gap: 20px; padding: 22px; }
 .author-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.author-form-grid > .form-field { align-content: start; }
 .author-form-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .author-statement { min-height: 210px; resize: vertical; font: 13px/1.65 'DM Mono', monospace; }
 .author-samples-editor { display: grid; gap: 12px; }

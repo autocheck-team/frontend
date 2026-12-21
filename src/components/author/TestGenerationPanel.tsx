@@ -185,7 +185,6 @@ export function TestGenerationPanel({ api, problemId, languages, onAccepted }: P
     <section className="author-section surface" aria-labelledby="test-generation-heading">
       <div className="section-heading-row">
         <h2 id="test-generation-heading">ИИ-генерация тестов</h2>
-      <span className="checker-chip">Требуется активный Pro</span>
       </div>
       <p className="muted-copy">ИИ предложит входные данные, а backend запустит эталонное решение и подготовит ожидаемые ответы. Проверьте черновики перед добавлением к закрытым тестам.</p>
       <p className="field-hint">Эталонный исходный код передаётся настроенному ИИ-провайдеру. Не включайте в него секреты или персональные данные.</p>
