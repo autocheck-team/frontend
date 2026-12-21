@@ -30,7 +30,7 @@ describe('submission API contract', () => {
   })
 
   it('loads the submission result and defaults missing test runs to an empty list', async () => {
-    const submission = { id: 'submission-id', status: 'SUBMISSION_STATUS_RUNNING' }
+    const submission = { id: 'submission-id', status: 'SUBMISSION_STATUS_QUEUED', queuePosition: 4 }
     const request = vi.fn(async () => ({ submission }))
     const api: ApiRequester = { request: request as ApiRequester['request'] }
 

@@ -113,7 +113,7 @@ export function SubmissionResultPage() {
       {current?.result && submission && <>
         <section className="surface result-summary" aria-labelledby="summary-heading">
           <div className="section-heading-row"><h2 id="summary-heading">Состояние проверки</h2>
-            <span className={`result-status ${finished ? 'result-status-finished' : ''}`} role="status">{readable(submission.status, statusLabels, 'Статус не указан')}</span>
+            <span className={`result-status ${finished ? 'result-status-finished' : ''}`} role="status">{submission.queuePosition ? `Место в очереди — ${submission.queuePosition}` : readable(submission.status, statusLabels, 'Статус не указан')}</span>
           </div>
           <dl className="result-metrics">
             <div><dt>Итоговый вердикт</dt><dd>{readable(submission.verdict, verdictLabels)}</dd></div>
