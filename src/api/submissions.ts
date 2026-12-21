@@ -7,6 +7,7 @@ export interface Submission {
   languageId: string
   sourceSizeBytes?: number
   status: string
+  queuePosition?: number
   verdict: string
   score?: number
   maxTimeMs?: number
