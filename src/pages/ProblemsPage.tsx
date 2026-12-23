@@ -127,7 +127,6 @@ export function ProblemsPage() {
           </label>
         )}
       </section>
-      <ProblemRecommender />
 
       <ProblemRecommender />
 
