@@ -10,7 +10,7 @@ import { Notice } from '../ui/Notice'
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 429) {
-    return 'Дневная квота подсказок исчерпана. Попробуйте снова после обновления квоты.'
+    return 'Дневная квота подсказок исчерпана. Лимит обновится в 00:00 UTC.'
   }
   return error instanceof ApiError || error instanceof Error
     ? error.message
@@ -101,7 +101,7 @@ export function SubmissionHintPanel({ api, submission }: Props) {
       ))}
       {!canRequest && hints.length === 0 && !error && <p className="muted-copy">Автор задания отключил ИИ-подсказки для этой задачи.</p>}
       {canRequest && hints.length === 0 && !error && <>
-        <p className="muted-copy">Подсказка доступна после завершения проверки. Для новой подсказки нужна активная подписка Pro.</p>
+        <p className="muted-copy">Подсказка доступна после завершения проверки. Повторный просмотр не расходует дневной лимит.</p>
         <p className="field-hint">Исходный код посылки и результаты открытых тестов передаются настроенному ИИ-провайдеру. Не включайте в решения секреты или персональные данные.</p>
       </>}
     </section>

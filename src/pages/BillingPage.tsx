@@ -41,15 +41,16 @@ function formatDate(value?: string) {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-function limitText(value: number, unit: string) {
-  return value === 0 ? 'Без ограничения' : `${value} ${unit}`
+function dailyAiLimit(value = 0) {
+  return value > 0 ? `${value} в день` : 'Недоступно'
 }
 
 function planFeatures(plan: Plan) {
+  const testRuns = plan.monthlyTestRunLimit === 0 ? 'Без ограничения' : `${plan.monthlyTestRunLimit} в месяц`
   return [
-    `Запуски тестов: ${limitText(plan.monthlyTestRunLimit, 'в месяц')}`,
-    `Генерация тестов: ${limitText(plan.dailyTestGenerationLimit, 'в день')}`,
-    `ИИ-подсказки: ${limitText(plan.dailyAiHintLimit, 'в день')}`,
+    `Запуски тестов: ${testRuns}`,
+    `Генерация тестов: ${dailyAiLimit(plan.dailyTestGenerationLimit)}`,
+    `ИИ-подсказки: ${dailyAiLimit(plan.dailyAiHintLimit)}`,
     plan.hasMaterialAccess ? 'Доступ к учебным материалам' : 'Без доступа к учебным материалам',
   ]
 }
@@ -141,9 +142,9 @@ export function BillingPage() {
                 <span>Запуски тестов в этом месяце</span>
                 <strong>{subscription.testRunsUsed} · {Number(subscription.testRunsRemaining) < 0 ? 'без ограничения' : `осталось ${subscription.testRunsRemaining}`}</strong>
                 <span>ИИ-генерация тестов</span>
-                <strong>{limitText(subscription.plan?.dailyTestGenerationLimit ?? 0, 'в день')}</strong>
+                <strong>{dailyAiLimit(subscription.plan?.dailyTestGenerationLimit)}</strong>
                 <span>ИИ-подсказки</span>
-                <strong>{limitText(subscription.plan?.dailyAiHintLimit ?? 0, 'в день')}</strong>
+                <strong>{dailyAiLimit(subscription.plan?.dailyAiHintLimit)}</strong>
               </div>
             </section>
           )}
@@ -152,6 +153,7 @@ export function BillingPage() {
 
           <section className="billing-plans-section">
             <div className="section-heading-row"><h2>Тарифы</h2><Button className="button-secondary" onClick={() => setRetry((value) => value + 1)}>Обновить</Button></div>
+            <p className="muted-copy">Лимиты генерации тестов и подсказок считаются отдельно и обновляются каждый день в 00:00 UTC.</p>
             <div className="billing-plan-grid">
               {data.plans.map((plan) => {
                 const isCurrent = plan.code === subscription?.plan?.code
