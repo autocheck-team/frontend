@@ -225,7 +225,11 @@ export function TestGenerationPanel({ api, problemId, languages, onAccepted }: P
       </form>
 
       {loadError && <Notice title="Не удалось обновить состояние генерации" tone="error" role="alert">{loadError}</Notice>}
-      {generation?.status === 'TEST_GENERATION_STATUS_FAILED' && <Notice title="Генерация не завершилась" tone="error" role="alert">{generation.error || 'Backend не смог получить или проверить кандидатов. Можно запустить новую генерацию.'}</Notice>}
+      {(generation?.status === 'TEST_GENERATION_STATUS_FAILED' || generation?.status === 'FAILED') && (
+        <Notice title="Генерация не завершилась" tone="error" role="alert">
+          Не удалось создать или проверить тесты. Попытка не списана. Проверьте эталонное решение и запустите новую генерацию.
+        </Notice>
+      )}
       {generation?.status === 'TEST_GENERATION_STATUS_DONE' && (
         <div className="generated-test-results">
           <div className="section-heading-row">
