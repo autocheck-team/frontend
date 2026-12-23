@@ -21,7 +21,7 @@ const terminalStatuses = new Set([
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 429) {
-    return 'Дневная квота генераций исчерпана. Попробуйте снова после обновления квоты.'
+    return 'Дневная квота генераций исчерпана. Лимит обновится в 00:00 UTC.'
   }
   return error instanceof ApiError || error instanceof Error
     ? error.message
