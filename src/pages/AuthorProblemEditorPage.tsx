@@ -440,8 +440,8 @@ export function AuthorProblemEditorPage() {
           </label>
           <label className="form-field">
             <span className="field-label">Лимит памяти (КБ)</span>
-            <input className="text-input" type="number" required min={4096} max={2097152} step={1} value={draft.memoryLimitKb} onChange={(event) => setField('memoryLimitKb', Number(event.target.value))} />
-            <span className="field-hint">От 4 МБ до 2 ГБ.</span>
+            <input className="text-input" type="number" required min={6144} max={2097152} step={1} value={draft.memoryLimitKb} onChange={(event) => setField('memoryLimitKb', Number(event.target.value))} />
+            <span className="field-hint">От 6144 КБ (6 МБ) до 2 ГБ. Для Python рекомендуем 262144 КБ (256 МБ).</span>
           </label>
           <label className="form-field">
             <span className="field-label">Способ проверки</span>
